@@ -15,77 +15,49 @@ Trong bài lab này, sinh viên sẽ thực hành:
 
 ## 2. Khởi động bài lab
 
-### 2.1 Chạy iModule
-
-Mở terminal và khởi động bài lab bằng lệnh:
-
+Mở terminal và khởi động bài lab bằng lệnh: 
+```bash
+imodule https://github.com/Lab-SOC-Analysis/lab-nsm-wazuh-vt/raw/refs/heads/master/imodule.tar
+```
+Vào terminal, gõ: 
 ```bash
 labtainer -r nsm-wazuh-vt
 ```
+Lưu ý: Khi được yêu cầu nhập email, sinh viên bắt buộc sử dụng mã sinh viên để phục vụ cho việc chấm điểm.
 
+Sau khi khởi động xong 2 terminal ảo sẽ xuất hiện, một cái là đại diện cho máy chủ wazuh: monitor, một máy đại diện cho máy agent: agent. Đầu tiên ta cần khởi động máy chủ wazuh
 
-#Lưu ý:
-Khi được yêu cầu nhập email, sinh viên bắt buộc sử dụng mã sinh viên để phục vụ cho việc chấm điểm.
-
-2.2 Môi trường lab
-Sau khi lab khởi động thành công, hệ thống sẽ xuất hiện 2 terminal ảo:
-
-monitor: Đại diện cho Wazuh Manager
-
-agent: Đại diện cho máy endpoint (Wazuh Agent)
-
-3. Cài đặt Wazuh Manager và Agent
-3.1 Cài đặt Wazuh Manager (trên monitor)
-Thực hiện lệnh sau trên terminal monitor:
-
+```bash
 curl -sO https://packages.wazuh.com/4.13/wazuh-install.sh && sudo bash ./wazuh-install.sh -a -p 8080
-Sau khi cài đặt hoàn tất:
+```
+Lấy tài khoản và mật khẩu, sau đó truy cập https://localhost:8080, đăng nhập vào wazuh-dashboard
+Tiếp theo thiết lập cấu hình kết nối với agent, tại giao diện Overview chọn Deploy new agent 🡪 tại trường Select the package to download and install on your system: chọn DEB amd64 🡪 tại trường Server address: ghi địa chỉ của máy wazuh manager.
+Thực hiện như hướng dẫn tiếp theo của trang web
+Hoàn thành setup cài đặt wazuh-manager, wazuh-agent.
 
-Ghi lại username và password
 
-Truy cập trình duyệt tại:
-👉 https://localhost:8080
+#Task 1 – Cấu hình File Integrity Monitoring (FIM)
+Đầu tiên sinh viện tạo 1 thư mục để theo dõi bất kỳ thay đổi nào bên trong thư mục này sẽ được đẩy trở lại wazuh manager của chúng tôi dưới dạng alert. Sau đó, chúng ta có thể sử dụng cảnh báo đó để chạy active-respone.
 
-Đăng nhập vào Wazuh Dashboard
-
-3.2 Kết nối Wazuh Agent
-Tại giao diện Wazuh Dashboard:
-
-Chọn Overview
-
-Chọn Deploy new agent
-
-Tại Select the package to download and install:
-→ chọn DEB amd64
-
-Tại Server address:
-→ nhập địa chỉ của Wazuh Manager
-
-Thực hiện các bước tiếp theo theo hướng dẫn trên giao diện để hoàn tất cài đặt wazuh-agent.
-
-4. Task 1 – Cấu hình File Integrity Monitoring (FIM)
-4.1 Tạo thư mục giám sát trên máy agent
-Trên terminal agent, thực hiện:
-
+Thiết lập một thư mục trên máy endpoint
+```bash
 sudo su
 mkdir /tmp/malware
 chmod 777 /tmp/malware
+```
+
 4.2 Cấu hình FIM
-Truy cập cấu hình agent bằng một trong hai cách:
-
-Qua Group trên Wazuh Dashboard
-hoặc
-
-Trực tiếp chỉnh sửa file:
-
-/var/ossec/etc/shared/agent.conf
-Thêm nội dung sau:
-
+Cấu hình FIM để giám sát tính toàn vẹn của tệp trên máy chủ này, truy cập vào Group, chỉnh sửa tác nhân trong agent.conf 
+(hoặc truy cập vào file /var/ossec/etc/shared/agent.conf)
+Thêm đoạn mã sau để giám sát file cần giám sát vừa tạo
+```bash
 <agent_config os="Linux">
   <syscheck>
     <directories check_all="yes" realtime="yes">/tmp/malware</directories>
   </syscheck>
 </agent_config>
+```
+
 Khởi động lại wazuh-agent:
 
 sudo systemctl restart wazuh-agent
