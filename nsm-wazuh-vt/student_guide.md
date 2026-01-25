@@ -1,4 +1,4 @@
-# Hướng Dẫn Thực Hành: Detecting and removing malware using VirusTotal integration
+# Practical guide: Detecting and removing malware using VirusTotal integration
 
 Chào mừng bạn đến với bài lab thú vị về Wazuh! Trong bài này, chúng ta sẽ khám phá cách sử dụng Wazuh để bảo vệ hệ thống như một chuyên gia an ninh mạng thực thụ. Bạn sẽ học cách giám sát file, tích hợp với VirusTotal để phát hiện malware, và thậm chí tự động xóa các mối đe dọa. Hãy bắt đầu nào!
 
