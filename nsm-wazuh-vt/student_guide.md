@@ -39,8 +39,8 @@ Script này sẽ tự động cài đặt indexer, server và dashboard. Cuối 
 ## 📦 Bước 3: Triển Khai Agent (Từ Dashboard và Terminal Agent)
 Trên Wazuh Dashboard, vào **Overview** > **Deploy new agent**. Chọn:
 - **Package**: DEB amd64
-- **Server address**: IP của máy monitor (kiểm tra bằng `ip a` trên terminal monitor, thường là 192.168.x.x)
-
+- **Server address**: IP của máy monitor
+  
 Sao chép lệnh cài đặt được tạo và dán vào terminal agent. Thực hiện theo hướng dẫn, và voilà – agent sẽ xuất hiện trong danh sách trên dashboard!
 
 ## 🛡️ Nhiệm Vụ 1: Cấu Hình File Integrity Monitoring (FIM)
