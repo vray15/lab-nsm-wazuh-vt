@@ -1,4 +1,4 @@
-# Hướng Dẫn Thực Hành: Wazuh - Giám Sát Tính Toàn Vẹn File, Tích Hợp VirusTotal & Phản Ứng Chủ Động
+# Hướng Dẫn Thực Hành: Detecting and removing malware using VirusTotal integration
 
 Chào mừng bạn đến với bài lab thú vị về Wazuh! Trong bài này, chúng ta sẽ khám phá cách sử dụng Wazuh để bảo vệ hệ thống như một chuyên gia an ninh mạng thực thụ. Bạn sẽ học cách giám sát file, tích hợp với VirusTotal để phát hiện malware, và thậm chí tự động xóa các mối đe dọa. Hãy bắt đầu nào!
 
@@ -123,37 +123,39 @@ sudo nano remove-threat.sh
 Dán script sau:
 ```bash
 #!/bin/bash
-LOCAL=`dirname $0`
+
+LOCAL=`dirname $0`;
 cd $LOCAL
 cd ../
+
 PWD=`pwd`
 
 read INPUT_JSON
-
 FILENAME=$(echo $INPUT_JSON | jq -r .parameters.alert.data.virustotal.source.file)
 COMMAND=$(echo $INPUT_JSON | jq -r .command)
-
 LOG_FILE="${PWD}/../logs/active-responses.log"
 
 #------------------------ Analyze command -------------------------#
-if [ "${COMMAND}" = "add" ]; then
-  # Send control message to execd
-  printf '{"version":1,"origin":{"name":"remove-threat","module":"active-response"},"command":"check_keys", "parameters":{"keys":[]}}\n'
-  read RESPONSE
-  COMMAND2=$(echo $RESPONSE | jq -r .command)
-  if [ "${COMMAND2}" != "continue" ]; then
-    echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Remove threat active response aborted" >> ${LOG_FILE}
-    exit 0;
-  fi
+if [ ${COMMAND} = "add" ]
+then
+ # Send control message to execd
+ printf '{"version":1,"origin":{"name":"remove-threat","module":"active-response"},"command":"check_keys", "parameters":{"keys":[]}}\n'
+
+ read RESPONSE
+ COMMAND2=$(echo $RESPONSE | jq -r .command)
+ if [ ${COMMAND2} != "continue" ]
+ then
+  echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Remove threat active response aborted" >> ${LOG_FILE}
+  exit 0;
+ fi
 fi
 
 # Removing file
-rm -f "$FILENAME"
-
+rm -f $FILENAME
 if [ $? -eq 0 ]; then
-  echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Successfully removed threat" >> ${LOG_FILE}
+ echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Successfully removed threat" >> ${LOG_FILE}
 else
-  echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Error removing threat" >> ${LOG_FILE}
+ echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Error removing threat" >> ${LOG_FILE}
 fi
 
 exit 0;
