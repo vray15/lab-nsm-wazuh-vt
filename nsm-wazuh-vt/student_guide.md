@@ -21,7 +21,10 @@ Mở terminal và khởi động bài lab bằng lệnh:
 
 ```bash
 labtainer -r nsm-wazuh-vt
-Lưu ý:
+```
+
+
+#Lưu ý:
 Khi được yêu cầu nhập email, sinh viên bắt buộc sử dụng mã sinh viên để phục vụ cho việc chấm điểm.
 
 2.2 Môi trường lab
