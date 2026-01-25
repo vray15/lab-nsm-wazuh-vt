@@ -1,139 +1,165 @@
-# Lab: Wazuh - File Integrity Monitoring, VirusTotal Integration & Active Response
+# NSM Lab – Wazuh & VirusTotal
+## Student Lab Guide
 
-**Mục tiêu**  
-- Cài đặt và kết nối Wazuh Manager + Agent  
-- Thiết lập giám sát tính toàn vẹn file (FIM – File Integrity Monitoring)  
-- Tích hợp VirusTotal để phân tích file nghi ngờ  
-- Tạo Active Response tự động xóa file độc hại khi VirusTotal phát hiện  
+---
 
-**Môi trường**  
-- Labtainer image: `nsm-wazuh-vt`  
-- Hai máy ảo:  
-  - `monitor` → Wazuh Manager + Dashboard  
-  - `agent` → Wazuh Agent (máy endpoint/máy nạn nhân)  
+## 1. Mục tiêu bài lab
 
-## 1. Khởi động Lab
+Trong bài lab này, sinh viên sẽ thực hành:
+- Triển khai hệ thống giám sát an ninh mạng (NSM) sử dụng **Wazuh**
+- Cấu hình **File Integrity Monitoring (FIM)**
+- Tích hợp **VirusTotal** để phát hiện mã độc
+- Xây dựng cơ chế **Active Response** nhằm tự động loại bỏ mã độc khỏi hệ thống
 
-Mở terminal và chạy lệnh:
+---
+
+## 2. Khởi động bài lab
+
+### 2.1 Chạy iModule
+
+Mở terminal và khởi động bài lab bằng lệnh:
 
 ```bash
 labtainer -r nsm-wazuh-vt
+Lưu ý:
+Khi được yêu cầu nhập email, sinh viên bắt buộc sử dụng mã sinh viên để phục vụ cho việc chấm điểm.
 
-Khi được hỏi email → nhập mã sinh viên của bạn (dùng để chấm điểm).
-Sau khi khởi động xong, sẽ xuất hiện 2 terminal:
-monitor (máy chủ Wazuh)
-agent (máy endpoint)
+2.2 Môi trường lab
+Sau khi lab khởi động thành công, hệ thống sẽ xuất hiện 2 terminal ảo:
 
+monitor: Đại diện cho Wazuh Manager
 
-2. Cài đặt Wazuh Manager (trên terminal monitor)
-Chạy lệnh sau:
-Bashcurl -sO https://packages.wazuh.com/4.13/wazuh-install.sh && sudo bash ./wazuh-install.sh -a -p 8080
+agent: Đại diện cho máy endpoint (Wazuh Agent)
 
-Script sẽ cài đặt toàn bộ (indexer, server, dashboard).
-Cuối quá trình sẽ hiển thị username và password → ghi lại cẩn thận.
-Truy cập dashboard:
-https://localhost:8080
-Đăng nhập bằng tài khoản vừa nhận.
+3. Cài đặt Wazuh Manager và Agent
+3.1 Cài đặt Wazuh Manager (trên monitor)
+Thực hiện lệnh sau trên terminal monitor:
 
-3. Triển khai Agent (trên dashboard và terminal agent)
+curl -sO https://packages.wazuh.com/4.13/wazuh-install.sh && sudo bash ./wazuh-install.sh -a -p 8080
+Sau khi cài đặt hoàn tất:
 
-Trên Wazuh Dashboard → Overview → Deploy new agent
-Chọn:
-Package: DEB amd64
-Server address: điền IP của máy monitor (xem bằng lệnh ip a trên terminal monitor, thường là 192.168.x.x)
+Ghi lại username và password
 
-Copy lệnh cài đặt mà trang web sinh ra → paste vào terminal agent và thực hiện theo hướng dẫn.
+Truy cập trình duyệt tại:
+👉 https://localhost:8080
 
-→ Sau khi kết nối thành công, agent sẽ xuất hiện trong danh sách trên dashboard.
-Task 1: Cấu hình File Integrity Monitoring (FIM)
-Trên terminal agent:
-Bashsudo su
+Đăng nhập vào Wazuh Dashboard
+
+3.2 Kết nối Wazuh Agent
+Tại giao diện Wazuh Dashboard:
+
+Chọn Overview
+
+Chọn Deploy new agent
+
+Tại Select the package to download and install:
+→ chọn DEB amd64
+
+Tại Server address:
+→ nhập địa chỉ của Wazuh Manager
+
+Thực hiện các bước tiếp theo theo hướng dẫn trên giao diện để hoàn tất cài đặt wazuh-agent.
+
+4. Task 1 – Cấu hình File Integrity Monitoring (FIM)
+4.1 Tạo thư mục giám sát trên máy agent
+Trên terminal agent, thực hiện:
+
+sudo su
 mkdir /tmp/malware
 chmod 777 /tmp/malware
-Thêm cấu hình FIM
-Chỉnh sửa file (trên agent):
-Bashsudo nano /var/ossec/etc/shared/agent.conf
-Thêm đoạn sau (thường thêm vào cuối file hoặc trong phần phù hợp):
-XML<agent_config os="Linux">
+4.2 Cấu hình FIM
+Truy cập cấu hình agent bằng một trong hai cách:
+
+Qua Group trên Wazuh Dashboard
+hoặc
+
+Trực tiếp chỉnh sửa file:
+
+/var/ossec/etc/shared/agent.conf
+Thêm nội dung sau:
+
+<agent_config os="Linux">
   <syscheck>
     <directories check_all="yes" realtime="yes">/tmp/malware</directories>
   </syscheck>
 </agent_config>
-Lưu file → khởi động lại agent:
-Bashsudo systemctl restart wazuh-agent
-Kiểm tra FIM
-Tạo file thử:
-Bashecho "hello world" >> /tmp/malware/check.txt
-→ Truy cập dashboard → Modules → Integrity Monitoring hoặc Security events → tìm alert về thay đổi trong /tmp/malware.
-Task 2: Tích hợp VirusTotal
-Yêu cầu: Bạn cần VirusTotal Public API Key (đăng ký miễn phí tại https://www.virustotal.com/gui/my-apikey)
-Trên terminal monitor:
-Bashsudo nano /var/ossec/etc/ossec.conf
-Thêm đoạn sau vào phần <ossec_config>:
-XML<integration>
+Khởi động lại wazuh-agent:
+
+sudo systemctl restart wazuh-agent
+4.3 Kiểm tra FIM
+Tạo một file bất kỳ trong thư mục giám sát:
+
+echo "hello" >> /tmp/malware/check.txt
+👉 Sinh viên kiểm tra log và alert trên Wazuh Dashboard để xác nhận hệ thống đã phát hiện thay đổi file.
+
+5. Task 2 – Tích hợp VirusTotal vào Wazuh
+5.1 Cấu hình VirusTotal
+Trên máy monitor, mở file cấu hình:
+
+sudo nano /var/ossec/etc/ossec.conf
+Thêm đoạn cấu hình sau:
+
+<integration>
   <name>virustotal</name>
-  <api_key>THAY_BANG_API_KEY_CUA_BAN</api_key>
+  <api_key>API_KEY</api_key>
   <group>syscheck</group>
   <alert_format>json</alert_format>
 </integration>
-Lưu → khởi động lại manager:
-Bashsudo systemctl restart wazuh-manager
-Thử nghiệm tích hợp
-Trên terminal agent:
-Bashcurl https://secure.eicar.org/eicar.com -o /tmp/malware/eicar
-→ Truy cập dashboard → Security events → lọc rule liên quan VirusTotal (thường rule ID ~871xx).
-Câu hỏi trả lời:
+Thay API_KEY bằng VirusTotal API key của bạn.
 
-Hash SHA256 của file là gì?
-VirusTotal báo cáo bao nhiêu vendor phát hiện file độc hại? (detection / tổng số engine)
+Khởi động lại wazuh-manager:
 
-Task 3: Active Response – Tự động xóa file độc hại
-Tạo script Active Response (trên máy agent)
-Bashcd /var/ossec/active-response/bin/
-sudo nano remove-threat.sh
-Dán toàn bộ nội dung script:
-Bash#!/bin/bash
-LOCAL=`dirname $0`
+systemctl restart wazuh-manager
+5.2 Thử nghiệm VirusTotal
+Tải file kiểm thử mã độc EICAR vào thư mục giám sát:
+
+curl https://secure.eicar.org/eicar.com -o /tmp/malware/eicar
+👉 Sinh viên kiểm tra trên Wazuh Dashboard và trả lời:
+
+Hash của file
+
+Số lượng vendor trên VirusTotal phát hiện file là mã độc
+
+6. Task 3 – Active Response loại bỏ mã độc
+6.1 Tạo script Active Response
+Trên máy agent:
+
+cd /var/ossec/active-response/bin/
+nano remove-threat.sh
+Nội dung script:
+
+#!/bin/bash
+
+LOCAL=`dirname $0`;
 cd $LOCAL
 cd ../
+
 PWD=`pwd`
 
 read INPUT_JSON
-
 FILENAME=$(echo $INPUT_JSON | jq -r .parameters.alert.data.virustotal.source.file)
 COMMAND=$(echo $INPUT_JSON | jq -r .command)
-
 LOG_FILE="${PWD}/../logs/active-responses.log"
 
-#------------------------ Analyze command -------------------------#
-if [ "${COMMAND}" = "add" ]; then
-  # Send control message to execd
-  printf '{"version":1,"origin":{"name":"remove-threat","module":"active-response"},"command":"check_keys", "parameters":{"keys":[]}}\n'
+if [ ${COMMAND} = "add" ]; then
+  printf '{"version":1,"origin":{"name":"remove-threat","module":"active-response"},"command":"check_keys","parameters":{"keys":[]}}\n'
   read RESPONSE
   COMMAND2=$(echo $RESPONSE | jq -r .command)
-  if [ "${COMMAND2}" != "continue" ]; then
-    echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Remove threat active response aborted" >> ${LOG_FILE}
-    exit 0;
+  if [ ${COMMAND2} != "continue" ]; then
+    echo "`date` Remove threat aborted" >> ${LOG_FILE}
+    exit 0
   fi
 fi
 
-# Removing file
-rm -f "$FILENAME"
+rm -f $FILENAME
+Cấp quyền cho script:
 
-if [ $? -eq 0 ]; then
-  echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Successfully removed threat" >> ${LOG_FILE}
-else
-  echo "`date '+%Y/%m/%d %H:%M:%S'` $0: $INPUT_JSON Error removing threat" >> ${LOG_FILE}
-fi
+sudo chmod 750 /var/ossec/active-response/bin/remove-threat.sh
+sudo chown root:wazuh /var/ossec/active-response/bin/remove-threat.sh
+6.2 Kích hoạt Active Response
+Mở file ossec.conf và thêm:
 
-exit 0;
-Cấp quyền:
-Bashsudo chmod 750 remove-threat.sh
-sudo chown root:wazuh remove-threat.sh
-Cấu hình Active Response (trên máy monitor)
-Bashsudo nano /var/ossec/etc/ossec.conf
-Thêm hai khối:
-XML<command>
+<command>
   <name>remove-threat</name>
   <executable>remove-threat.sh</executable>
   <timeout_allowed>no</timeout_allowed>
@@ -145,24 +171,20 @@ XML<command>
   <location>local</location>
   <rules_id>87105</rules_id>
 </active-response>
-Lưu → khởi động lại:
-Bashsudo systemctl restart wazuh-manager
-Kiểm tra Active Response
-Trên agent:
-Bashcurl https://secure.eicar.org/eicar.com -o /tmp/malware/eicar-test
+6.3 Kiểm tra kết quả
+Tải lại file mã độc vào /tmp/malware
+
 Quan sát:
 
-Có alert VirusTotal trên dashboard không?
-File /tmp/malware/eicar-testcòn tồn tại hay đã bị xóa tự động?
-Kiểm tra log:
+Alert xóa file
 
-Bashsudo cat /var/ossec/logs/active-responses.log
-Kết thúc Lab
-Trên terminal đầu tiên (terminal chạy labtainer):
-Bashstoplab nsm-wazuh-vt
-→ Lab sẽ tạo file zip kết quả → ghi nhớ đường dẫn được in ra để nộp bài.
-Khởi động lại lab (nếu cần làm lại)
-Bashlabtainer -r nsm-wazuh-vt
-Chúc bạn hoàn thành bài lab thành công!
+File mã độc đã bị loại bỏ khỏi hệ thống
 
-Phiên bản Wazuh tham chiếu: 4.13.x
+7. Kết thúc bài lab
+Kết thúc lab bằng lệnh:
+
+stoplab nsm-wazuh-vt
+Sau khi kết thúc, hệ thống sẽ tạo một file .zip chứa kết quả và hiển thị vị trí lưu.
+
+8. Khởi động lại bài lab (nếu cần)
+labtainer -r nsm-wazuh-vt
