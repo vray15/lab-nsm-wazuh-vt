@@ -20,9 +20,7 @@ Mở terminal và khởi động bài lab bằng lệnh:
 imodule https://github.com/Lab-SOC-Analysis/lab-nsm-wazuh-vt/raw/refs/heads/master/imodule.tar
 ```
 Vào terminal, gõ: 
-```bash
-labtainer -r nsm-wazuh-vt
-```
+`labtainer -r nsm-wazuh-vt`
 Lưu ý: Khi được yêu cầu nhập email, sinh viên bắt buộc sử dụng mã sinh viên để phục vụ cho việc chấm điểm.
 
 Sau khi khởi động xong 2 terminal ảo sẽ xuất hiện, một cái là đại diện cho máy chủ wazuh: monitor, một máy đại diện cho máy agent: agent. Đầu tiên ta cần khởi động máy chủ wazuh
