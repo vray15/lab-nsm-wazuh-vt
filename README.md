@@ -21,7 +21,7 @@ Nếu chưa có, hãy cài đặt trước để tránh gián đoạn!
 ---
 
 ## ▶️ 3. Hướng dẫn thực hành
-Trong file: 
+Trong file: ``nsm-wazuh-vt/student_guide.md``
 
 ## 🌐 4. Môi Trường Lab
 Sau khi khởi động thành công, bạn sẽ thấy 2 terminal ảo xuất hiện:
